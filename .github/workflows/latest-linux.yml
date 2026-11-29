@@ -1,0 +1,9 @@
+version: 1.6.0
+files:
+  - url: Voxely-Client-1.6.0.AppImage
+    sha512: SLX0QKtL3W1xqIZAQ5ggXfv9VNMZengipTLVAdXa+FdFLIypS3II8vflKvSBB2a6bFw9fG43eJLKFbkE5csw9g==
+    size: 110015031
+    blockMapSize: 115275
+path: Voxely-Client-1.6.0.AppImage
+sha512: SLX0QKtL3W1xqIZAQ5ggXfv9VNMZengipTLVAdXa+FdFLIypS3II8vflKvSBB2a6bFw9fG43eJLKFbkE5csw9g==
+releaseDate: '2026-11-29T02:52:17.665Z'
