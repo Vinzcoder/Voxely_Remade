@@ -447,6 +447,20 @@ h3.sec{font:700 12px var(--fd);letter-spacing:0;text-transform:none;color:var(--
 .gbin{position:relative;z-index:2;padding:0 20px 14px}.gbin b{color:#fff;font:700 26px var(--fd);text-shadow:0 2px 10px rgba(0,0,0,.6)}
 .gvid{position:relative;padding-top:56.25%;max-width:720px;width:100%}.gvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #gpv{margin:12px 0}
+
+/* ===== Direct Chat ===== */
+#dmDock{position:fixed;right:16px;bottom:0;z-index:50;width:300px;max-width:calc(100vw - 32px)}
+.dmbox{background:var(--panel);border:1px solid var(--blue2);border-bottom:0;border-radius:4px 4px 0 0;box-shadow:0 0 8px rgba(0,0,0,.3)}
+.dmhead{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;color:#fff;font:700 13px var(--fb);background:var(--gloss);text-shadow:0 -1px 0 rgba(0,0,0,.4);border-radius:3px 3px 0 0}
+.dmhead b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dmbtns{display:flex;gap:10px}.dmbtns a{color:#fff}
+.dmlist,.dmmsgs{height:290px;overflow-y:auto;background:var(--panel)}
+.dmf{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}.dmf:hover{background:var(--hover)}
+.dmf span:nth-child(2){flex:1;min-width:0}.dmf small{display:block;color:var(--dim);font-size:11px}
+.dmmsgs{padding:10px;display:flex;flex-direction:column;gap:6px}
+.dmm{max-width:82%;align-self:flex-start;background:var(--alt);border:1px solid var(--line);padding:6px 10px;border-radius:10px 10px 10px 2px;word-break:break-word}
+.dmm.me{align-self:flex-end;background:color-mix(in srgb,var(--blue) 16%,var(--panel));border-radius:10px 10px 2px 10px}
+.dmm small{display:block;color:var(--dim);font-size:10px;margin-top:2px}
+.dmin{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);background:var(--panel3)}.dmin input{flex:1;min-width:0;border:1px solid var(--line);padding:6px 8px;font:inherit;background:#fff;color:var(--strong)}
 </style>
 </head>
 <body>
@@ -603,6 +617,7 @@ async function adminUnbanUser(uid) {
 }
 function logout(manual) { localStorage.removeItem('voxely'); session = null; renderMe(); if (manual && sb) sb.auth.signOut(); $('#login').classList.add('on'); loadGames().catch(() => {}).then(route); }
 function renderMe() {
+  dmEnsure();
   if (!session) { $('#me').innerHTML = '<button class="btn sm" onclick="document.getElementById(\'login\').classList.add(\'on\')">Sign in</button>'; return; }
   $('#me').innerHTML = `<button onclick="event.stopPropagation();$('#menu').classList.toggle('on')">${avatar(session.user, 28)}${E(session.user.name)}${verifiedBadge(session.user)}${adminBadge(session.user)}<span class="bdg">${nCount || ''}</span> ▾</button>
     <div class="menu" id="menu"><div class="mh"><b>${E(session.user.name)}${adminBadge(session.user)}</b><small>${session.user.google ? 'Google account' : 'Guest account'}</small></div>
@@ -1134,7 +1149,7 @@ async function userPage(uid) {
     none: `<button class="btn sm" onclick="friendAction('${u.uid}','request')">＋ Add Friend</button>`,
     sent: `<button class="btn sm alt" onclick="friendAction('${u.uid}','cancel')">Cancel request</button>`,
     received: `<button class="btn sm" onclick="friendAction('${u.uid}','accept')">Accept request</button>`,
-    friends: `<button class="btn sm alt" onclick="friendAction('${u.uid}','remove')">Remove friend</button>`
+    friends: `<button class="btn sm" onclick="dmOpen('${u.uid}')">💬 Chat</button><button class="btn sm alt" onclick="friendAction('${u.uid}','remove')">Remove friend</button>`
   }[u.friend] || '';
   const sk = u.skin || {}, acc = sk.accent || '#1463ff';
   $('#view').innerHTML = `<span class="label">PROFILE</span>
@@ -1252,7 +1267,7 @@ async function friendsPage() {
     <h3 class="sec">FRIEND REQUESTS</h3>
     ${reqs.length ? reqs.map(x => `<div class="pc" style="margin-bottom:8px">${avatar(x.user, 40)}<div style="flex:1;min-width:0"><b style="color:var(--strong)"><a href="#/user/${x.user.uid}">${E(x.user.name)}</a></b><small>${ago(x.ts)}</small></div><div class="pact"><button class="btn sm" onclick="reqAction('${x.user.uid}','accept')">Accept</button><button class="x" onclick="reqAction('${x.user.uid}','decline')">Decline</button></div></div>`).join('') : '<div class="empty">No incoming requests.</div>'}
     <h3 class="sec">FRIEND LIST (${f?.friends.length || 0})</h3>
-    ${f?.friends.length ? f.friends.map(u => `<div class="pc" style="margin-bottom:8px"><a href="#/user/${u.uid}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">${avatar(u, 40)}<div style="min-width:0"><b style="color:var(--strong)">${E(u.name)}</b><small>${u.game ? 'Playing ' + E(u.game) : 'Offline'}</small></div></a><button class="x" onclick="unfriend('${u.uid}')">Remove</button></div>`).join('') : '<div class="empty">No friends yet. Tap another player&#39;s username inside a game, or open the People page to add friends!</div>'}`;
+    ${f?.friends.length ? f.friends.map(u => `<div class="pc" style="margin-bottom:8px"><a href="#/user/${u.uid}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">${avatar(u, 40)}<div style="min-width:0"><b style="color:var(--strong)">${E(u.name)}</b><small>${u.game ? 'Playing ' + E(u.game) : 'Offline'}</small></div></a><button class="btn sm" onclick="dmOpen('${u.uid}')">💬 Chat</button><button class="x" onclick="unfriend('${u.uid}')">Remove</button></div>`).join('') : '<div class="empty">No friends yet. Tap another player&#39;s username inside a game, or open the People page to add friends!</div>'}`;
 }
 async function reqAction(uid, act, back) {
   if (!session) return ($('#login').classList.add('on'));
@@ -1345,7 +1360,7 @@ async function devPage() {
   }
   const mine = games.filter(g => g.mine).map(g => [g.id, g]);
   $('#view').innerHTML = `<span class="label">DEVELOPER PORTAL</span>
-    ${devTabs('games')}<div class="fhead"><h1 class="ftitle">My Games</h1><div class="acts" style="margin:0"><button class="btn sm" onclick="location.hash='#/dev/new'">＋ Create New Game</button><button class="btn sm alt" onclick="openStudio('new')">＋ New game in Studio</button><button class="btn sm alt" onclick="location.hash='#/dev/badges'">Manage Badges</button></div></div>
+    ${devTabs('games')}<div class="fhead"><h1 class="ftitle">My Games</h1><div class="acts" style="margin:0"><button class="btn sm" onclick="openNewStudio()">＋ Create New Game</button><button class="btn sm alt" onclick="openStudio('new')">＋ New game in Studio</button><button class="btn sm alt" onclick="location.hash='#/dev/badges'">Manage Badges</button></div></div>
     <div class="hint">You can create up to 5 games. Build the world in Voxely Studio, set a release label (WIP / ALPHA / BETA), then log every update in the changelog so players know what's new.</div>
     ${mine.length ? mine.map(([id, g]) => `<div class="gc dv" style="margin-bottom:10px;cursor:default"><div class="mgh"><a class="mga" href="#/game/${id}">${art(g)}</a><div style="flex:1;min-width:260px"><b style="color:var(--strong);font-size:18px">${E(g.title)}${lbl(g)}</b>${g.group ? `<span class="edgroup" style="margin-left:8px">⚒ ${E(g.group.name || String(g.group))}</span>` : ''}<small style="display:block;color:var(--dim);margin-top:4px">${E(g.tagline)}</small><small style="display:block;color:var(--link);margin-top:6px" class="num">${g.online} online · ${g.visits || 0} visits · ${(g.changelog || []).length} update entries</small><div class="acts"><button class="btn sm" onclick="openStudio('${id}')">Edit in Voxely Studio</button><button class="btn sm" onclick="location.hash='#/dev/edit/${id}'">Quick Web Editor</button><button class="btn sm" onclick="location.hash='#/dev/page/${id}'">Customize page</button><button class="btn sm alt" onclick="location.hash='#/dev/changelog/${id}'">Changelog</button><button class="btn sm alt" onclick="location.hash='#/dev/stats/${id}'">Stats</button><button class="x" onclick="delGame('${id}')">Delete</button></div></div></div></div>`).join('') : '<div class="empty">No games yet. Click "Create New Game" to get started!</div>'}`;
 }
@@ -1726,6 +1741,7 @@ async function createGroup() {
 }
 async function groupJoin(id) {
   if (needLogin()) return;
+  await VDB.unkick(id, session.user.uid).catch(() => {});
   const r = await rq('POST', `/api/groups/${id}/join`);
   if (!r.ok) return toast(r.data.error || 'Failed to join');
   toast('You joined the group!'); groupPage(id);
@@ -1744,14 +1760,16 @@ async function groupDelete(id) {
 /* ---- group roles & group games ---- */
 const gRank = { owner: 0, admin: 1, member: 2 };
 async function gSetRole(gid, uid, role) {
-  const r = await rq('POST', `/api/groups/${gid}/role`, { uid, role });
-  if (!r.ok) return toast(r.data.error || 'Failed to change role');
+  let r = { ok: false, data: {} }; try { r = await rq('POST', `/api/groups/${gid}/role`, { uid, role }); } catch (e) { if (e.message === 'login') return; }
+  if (sb) { const x = await VDB.setRole(gid, uid, role); if (x.error && !r.ok) return toast(x.error.message); }
+  else if (!r.ok) return toast(r.data.error || 'Failed to change role');
   toast(role === 'admin' ? 'Promoted to Admin' : 'Role set to Member'); groupPage(gid);
 }
 async function gKick(gid, uid) {
   if (!confirm('Remove this member from the group?')) return;
-  const r = await rq('POST', `/api/groups/${gid}/kick`, { uid });
-  if (!r.ok) return toast(r.data.error || 'Failed to remove member');
+  let r = { ok: false, data: {} }; try { r = await rq('POST', `/api/groups/${gid}/kick`, { uid }); } catch (e) { if (e.message === 'login') return; }
+  if (sb) { const x = await VDB.kick(gid, uid); if (x.error && !r.ok) return toast(x.error.message); }
+  else if (!r.ok) return toast(r.data.error || 'Failed to remove member');
   toast('Member removed'); groupPage(gid);
 }
 async function gAddGame(gid, gameId) {
@@ -1782,12 +1800,14 @@ async function groupPage(id) {
   if (!d) return (location.hash = '#/groups');
   const g = d.group;
   const linked = await VDB.groupGames(g.id).catch(() => []);
+  const gr = await VDB.roles(g.id).catch(() => ({ roles: {}, kicked: [] })), meId = session && session.user.uid;
+  if (meId && gr.kicked.includes(meId)) d.joined = false;
   const gGames = [...(d.games || []), ...games.filter(x => linked.includes(x.id) && !(d.games || []).some(y => y.id === x.id))];
-  const myRole = d.role || (d.own ? 'owner' : d.joined ? 'member' : null);
+  const myRole = !session ? null : g.owner.uid === meId ? 'owner' : (gr.roles[meId] || d.role || (d.joined ? 'member' : null));
   const canManage = myRole === 'owner' || myRole === 'admin';
   const canDelete = myRole === 'owner' || session?.user?.admin || String(session?.user?.name || '').toLowerCase() === 'zerks';
-  const roleOf = m => m.role || (g.owner.uid === m.uid ? 'owner' : 'member');
-  const members = (d.members || []).slice().sort((a, b) => (gRank[roleOf(a)] ?? 2) - (gRank[roleOf(b)] ?? 2));
+  const roleOf = m => (g.owner.uid === m.uid ? 'owner' : (gr.roles[m.uid] || m.role || 'member'));
+  const members = (d.members || []).filter(m => !gr.kicked.includes(m.uid)).slice().sort((a, b) => (gRank[roleOf(a)] ?? 2) - (gRank[roleOf(b)] ?? 2));
   const mRow = m => {
     const r = roleOf(m), isMe = !!(session && m.uid === session.user.uid);
     const acts = [];
@@ -2019,6 +2039,104 @@ async function pgSave() {
   toast('Game page saved — players see it now');
 }
 
+/* ---------- group roles / kicks in Supabase ---------- */
+Object.assign(VDB, {
+  async roles(gid) {
+    if (!sb) return { roles: {}, kicked: [] };
+    const [a, b] = await Promise.all([sb.from('group_roles').select('uid,role').eq('group_id', gid), sb.from('group_kicks').select('uid').eq('group_id', gid)]);
+    const roles = {}; (a.data || []).forEach(r => (roles[r.uid] = r.role));
+    return { roles, kicked: (b.data || []).map(r => r.uid) };
+  },
+  async setRole(gid, uid, role) { if (!sb) return {}; return sb.from('group_roles').upsert({ group_id: gid, uid, role }, { onConflict: 'group_id,uid' }); },
+  async kick(gid, uid) { if (!sb) return {}; await sb.from('group_roles').delete().match({ group_id: gid, uid }); return sb.from('group_kicks').upsert({ group_id: gid, uid }, { onConflict: 'group_id,uid' }); },
+  async unkick(gid, uid) { if (sb) await sb.from('group_kicks').delete().match({ group_id: gid, uid }); }
+});
+/* ---------- new Studio (web) ---------- */
+const STUDIO_URL = (window.VOXELY && VOXELY.studio) || 'https://playvoxely.vercel.app/studio.index.html';
+function openNewStudio() {
+  if (needLogin()) return;
+  const u = new URL(STUDIO_URL); u.searchParams.set('game', 'new'); u.searchParams.set('token', session.token); u.searchParams.set('server', S);
+  const w = window.open(u.toString(), '_blank'); if (!w) location.href = u.toString(); else w.opener = null;
+}
+/* ---------- auto logout when the server is updated / restarted ---------- */
+async function authCheck() {
+  if (!session) return;
+  let r; try { r = await fetch(S + '/api/me', { headers: { Authorization: 'Bearer ' + session.token } }); } catch (e) { return; }
+  if (r.status === 401) { toast('The server was updated — please sign in again'); return logout(); }
+  if (r.status === 403) { const d = await r.json().catch(() => ({})); if (d.banned) { localStorage.removeItem('voxely'); session = null; renderMe(); return showBanScreen(d); } }
+  const b = r.headers.get('x-voxely-build');
+  if (b) { const old = localStorage.getItem('voxelyBuild'); localStorage.setItem('voxelyBuild', b); if (old && old !== b) { toast('The server was updated — please sign in again'); logout(); } }
+}
+/* ---------- Direct Chat (friends only): Supabase realtime + polling ---------- */
+const DM = { on: false, open: false, friends: [], cur: null, msgs: {}, unread: {}, since: 0, seen: new Set(), t: null, f: null, ch: null };
+const dmConv = (a, b) => [a, b].sort().join('|');
+const dmRead = () => { try { return JSON.parse(localStorage.getItem('voxelyDmRead') || '{}'); } catch (e) { return {}; } };
+const dmMark = uid => { const r = dmRead(); r[uid] = Date.now(); localStorage.setItem('voxelyDmRead', JSON.stringify(r)); DM.unread[uid] = 0; };
+function dmEnsure() { if (!session || !sb) { if (DM.on) dmStop(); return; } if (!DM.on) { DM.on = true; dmStart(); } }
+function dmStop() {
+  clearInterval(DM.t); clearInterval(DM.f); try { DM.ch && sb.removeChannel(DM.ch); } catch (e) {}
+  Object.assign(DM, { on: false, open: false, friends: [], cur: null, msgs: {}, unread: {}, since: 0, seen: new Set(), t: null, f: null, ch: null });
+  $('#dmDock')?.remove();
+}
+async function dmStart() {
+  if (!$('#dmDock')) document.body.insertAdjacentHTML('beforeend', '<div id="dmDock"></div>');
+  const me = session.user.uid, rd = dmRead();
+  DM.friends = (await gj('/api/friends'))?.friends || [];
+  const { data } = await sb.from('dm_messages').select('*').eq('to_uid', me).gt('ts', Date.now() - 7 * 864e5);
+  (data || []).forEach(r => { DM.seen.add(r.id); if (Number(r.ts) > (rd[r.from_uid] || 0)) DM.unread[r.from_uid] = (DM.unread[r.from_uid] || 0) + 1; DM.since = Math.max(DM.since, Number(r.ts)); });
+  if (!DM.since) DM.since = Date.now();
+  try { DM.ch = sb.channel('dm-' + me).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'to_uid=eq.' + me }, p => dmIncoming(p.new)).subscribe(); } catch (e) {}
+  DM.t = setInterval(dmPoll, 5000);
+  DM.f = setInterval(async () => { const f = await gj('/api/friends'); if (f) { DM.friends = f.friends; dmDraw(); } }, 60000);
+  dmDraw();
+}
+async function dmPoll() {
+  if (!DM.on || !session) return;
+  const { data } = await sb.from('dm_messages').select('*').eq('to_uid', session.user.uid).gt('ts', DM.since).order('ts', { ascending: true });
+  (data || []).forEach(dmIncoming);
+}
+function dmIncoming(r) {
+  if (!r || DM.seen.has(r.id)) return; DM.seen.add(r.id); DM.since = Math.max(DM.since, Number(r.ts));
+  (DM.msgs[r.from_uid] = DM.msgs[r.from_uid] || []).push(r);
+  if (DM.open && DM.cur === r.from_uid) dmMark(r.from_uid);
+  else { DM.unread[r.from_uid] = (DM.unread[r.from_uid] || 0) + 1; const f = DM.friends.find(x => x.uid === r.from_uid); toast('💬 ' + (f ? f.name : 'New message') + ': ' + String(r.text).slice(0, 40)); }
+  dmDraw();
+}
+async function dmOpen(uid) {
+  if (!session) return needLogin();
+  if (!sb) return toast('Chat needs the database (Supabase)');
+  if (!DM.on) { dmEnsure(); await new Promise(r => setTimeout(r, 600)); }
+  if (!DM.friends.some(f => f.uid === uid)) DM.friends = (await gj('/api/friends'))?.friends || DM.friends;
+  if (!DM.friends.some(f => f.uid === uid)) return toast('You can only chat with your friends');
+  DM.cur = uid; DM.open = true; dmMark(uid);
+  const me = session.user.uid, { data } = await sb.from('dm_messages').select('*').eq('conv', dmConv(me, uid)).order('ts', { ascending: false }).limit(60);
+  DM.msgs[uid] = (data || []).reverse(); DM.msgs[uid].forEach(r => DM.seen.add(r.id)); dmDraw();
+}
+function dmToggle() { DM.open = !DM.open; if (DM.open && DM.cur) dmMark(DM.cur); dmDraw(); }
+function dmBack() { DM.cur = null; dmDraw(); }
+async function dmSend() {
+  const inp = $('#dmIn'); if (!inp || !DM.cur) return;
+  const text = inp.value.trim().slice(0, 200); if (!text) return;
+  if (!DM.friends.some(f => f.uid === DM.cur)) return toast('You can only chat with your friends');
+  const me = session.user.uid, row = { conv: dmConv(me, DM.cur), from_uid: me, to_uid: DM.cur, text, ts: Date.now() };
+  inp.value = '';
+  const { data, error } = await sb.from('dm_messages').insert(row).select();
+  if (error) { inp.value = text; return toast('Message not sent: ' + error.message); }
+  (DM.msgs[DM.cur] = DM.msgs[DM.cur] || []).push(data && data[0] ? data[0] : row); if (data && data[0]) DM.seen.add(data[0].id);
+  dmDraw();
+}
+function dmDraw() {
+  const d = $('#dmDock'); if (!d) return;
+  const keep = $('#dmIn') ? $('#dmIn').value : '', had = document.activeElement && document.activeElement.id === 'dmIn';
+  const n = Object.values(DM.unread).reduce((a, b) => a + b, 0), cur = DM.cur && DM.friends.find(f => f.uid === DM.cur), me = session ? session.user.uid : '';
+  let body = '';
+  if (DM.open && cur) body = `<div class="dmmsgs" id="dmMsgs">${(DM.msgs[cur.uid] || []).map(m => `<div class="dmm ${m.from_uid === me ? 'me' : ''}"><span>${E(m.text)}</span><small>${new Date(Number(m.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div>`).join('') || '<div class="empty">Say hi to ' + E(cur.name) + '!</div>'}</div><div class="dmin"><input id="dmIn" maxlength="200" placeholder="Message… (200 max)" onkeydown="if(event.key==='Enter')dmSend()"><button class="btn sm" onclick="dmSend()">Send</button></div>`;
+  else if (DM.open) body = `<div class="dmlist">${DM.friends.map(f => `<div class="dmf" onclick="dmOpen('${f.uid}')">${avatar(f, 30)}<span><b>${E(f.name)}</b><small>${f.game ? 'Playing ' + E(f.game) : 'Friend'}</small></span>${DM.unread[f.uid] ? `<span class="bdg">${DM.unread[f.uid]}</span>` : ''}</div>`).join('') || '<div class="empty">No friends yet — add some from People.</div>'}</div>`;
+  d.innerHTML = `<div class="dmbox"><div class="dmhead" onclick="dmToggle()"><b>${cur && DM.open ? E(cur.name) : 'Chat'}</b>${n ? `<span class="bdg">${n}</span>` : ''}<span class="dmbtns">${DM.open && cur ? '<a onclick="event.stopPropagation();dmBack()" title="Friends list">☰</a>' : ''}<span>${DM.open ? '▾' : '▴'}</span></span></div>${body}</div>`;
+  const i = $('#dmIn'); if (i) { i.value = keep; if (had) i.focus(); }
+  const ml = $('#dmMsgs'); if (ml) ml.scrollTop = ml.scrollHeight;
+}
+
 /* ---------- router ---------- */
 function route() {
   scrollTo(0, 0);
@@ -2114,6 +2232,7 @@ async function pollNotifs() {
   if (!games.length) $('#view').innerHTML = '<div class="hint">Error 500 . We So Sorry We Under Maintenece On The Server Or Report This Error To Our Discord 🔧💻.</div>';
   else route();
   setInterval(() => { loadGames().catch(() => {}); if (session) pollNotifs(); }, 30000);
+  setInterval(authCheck, 15000); addEventListener('focus', authCheck); document.addEventListener('visibilitychange', () => { if (!document.hidden) authCheck(); });
 })();
 </script>
 </body>
