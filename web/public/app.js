@@ -1108,13 +1108,21 @@ async function openStudio(id) {
   const ok = await fetch(S + '/api/me', { headers: { Authorization: 'Bearer ' + session.token } }).then(r => r.ok).catch(() => null);
   if (ok === false) return logout();
   if (ok === null) return toast('Cannot reach the Voxely server');
+
+  const q = `game=${encodeURIComponent(id)}&token=${encodeURIComponent(session.token)}&server=${encodeURIComponent(S)}`;
+  // tombol "play in browser" (#lWeb) memanggil playInBrowser(), jadi kita arahkan ke Studio versi web
+  window.playInBrowser = () => (location.href = '/studio/index.html?' + q);
+
+  // HP tidak bisa menjalankan Voxely Client, langsung buka versi web
+  if (mobileGame) { show('Opening Voxely Studio…', 'Studio opens right in your browser.', false); return playInBrowser(); }
+
   show('Opening Voxely Studio…', 'Your game opens in Studio as soon as the Voxely Client starts. If your browser asks, choose "Open Voxely Client".', false);
   let left = false; const mark = () => (left = true);
   addEventListener('blur', mark, { once: true }); document.addEventListener('visibilitychange', mark, { once: true });
-  location.href = `voxely://studio?game=${encodeURIComponent(id)}&token=${encodeURIComponent(session.token)}&server=${encodeURIComponent(S)}`;
+  location.href = 'voxely://studio?' + q;
   setTimeout(() => {
     if (left || !document.hasFocus()) return $('#launch').classList.remove('on');
-    show('Client not installed yet', 'Download and install the Voxely Client, then click Edit again.', true); $('#lWeb').style.display = 'none';
+    show('Client not installed yet', 'Download and install the Voxely Client, or open Studio right in your browser.', true);
   }, 2500);
 }
 let itImg = null, ITEMS = [];
