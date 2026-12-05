@@ -1525,7 +1525,7 @@ Object.assign(VDB, {
   async unkick(gid, uid) { if (sb) await sb.from('group_kicks').delete().match({ group_id: gid, uid }); }
 });
 /* ---------- new Studio (web) ---------- */
-const STUDIO_URL = (window.VOXELY && VOXELY.studio) || 'https://playvoxely.vercel.app/studio.index.html';
+const STUDIO_URL = (window.VOXELY && VOXELY.studio) || 'https://playvoxely.vercel.app/studio/index.html';
 function openNewStudio() {
   if (needLogin()) return;
   const u = new URL(STUDIO_URL); u.searchParams.set('game', 'new'); u.searchParams.set('token', session.token); u.searchParams.set('server', S);
